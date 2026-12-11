@@ -1,6 +1,6 @@
 {
   "name": "dsh-soul-fish",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "description": "养一条吃透你全网收藏夹的灵魂大肥鱼：跨平台收藏本地画像、千人千鱼基因进化桌宠、Personal MCP 第二大脑与 Agent Autoloop 活大脑并发任务看板。",
   "type": "module",
   "main": "lib/index.js",
@@ -16,6 +16,7 @@
     "./package.json": "./package.json"
   },
   "files": [
+    "assets",
     "bin",
     "lib",
     "bridge",
