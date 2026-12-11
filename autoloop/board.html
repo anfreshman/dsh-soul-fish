@@ -1,0 +1,519 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>🐟 灵魂大肥鱼 × Agent Autoloop 任务看板</title>
+  <style>
+    :root {
+      --bg: #0b1220;
+      --surface: #121c2e;
+      --surface-2: #18253d;
+      --border: rgba(148, 163, 184, 0.16);
+      --text: #e2e8f0;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-2: #818cf8;
+      --warn: #f59e0b;
+      --ok: #34d399;
+      --danger: #f87171;
+      --radius: 12px;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+      background: radial-gradient(circle at top right, #162440 0%, var(--bg) 55%);
+      color: var(--text);
+      min-height: 100vh;
+    }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      backdrop-filter: blur(12px);
+      background: rgba(11, 18, 32, 0.85);
+      border-bottom: 1px solid var(--border);
+      padding: 14px 22px;
+      display: flex; flex-wrap: wrap; gap: 12px; align-items: center; justify-content: space-between;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .brand h1 { margin: 0; font-size: 18px; font-weight: 700; letter-spacing: 0.2px; }
+    .dot { width: 9px; height: 9px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 10px var(--ok); }
+    .dot.off { background: var(--danger); box-shadow: 0 0 10px var(--danger); }
+    .stats { display: flex; gap: 10px; flex-wrap: wrap; }
+    .stat {
+      background: var(--surface); border: 1px solid var(--border); border-radius: 999px;
+      padding: 5px 12px; font-size: 12px; color: var(--muted);
+    }
+    .stat strong { color: var(--text); margin-left: 4px; }
+    .stat.warn strong { color: var(--warn); }
+    .stat.ok strong { color: var(--ok); }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    button {
+      cursor: pointer; border: 1px solid var(--border); background: var(--surface-2);
+      color: var(--text); border-radius: 8px; padding: 7px 12px; font-size: 13px; font-weight: 500;
+      transition: all 0.15s ease;
+    }
+    button:hover { border-color: var(--accent); background: rgba(56, 189, 248, 0.14); }
+    button.primary { background: linear-gradient(135deg, #0284c7, #4f46e5); border-color: transparent; color: #fff; }
+    button.primary:hover { filter: brightness(1.1); }
+    button.danger { border-color: rgba(248, 113, 113, 0.35); color: #fca5a5; }
+    button.sm { padding: 4px 8px; font-size: 12px; }
+
+    .toolbar {
+      padding: 14px 22px 0;
+      display: flex; gap: 8px; flex-wrap: wrap; align-items: center; justify-content: space-between;
+    }
+    .pills { display: flex; gap: 6px; flex-wrap: wrap; }
+    .pill {
+      padding: 5px 12px; border-radius: 999px; font-size: 12px; cursor: pointer;
+      border: 1px solid var(--border); background: var(--surface); color: var(--muted);
+    }
+    .pill.active { background: rgba(56, 189, 248, 0.18); border-color: var(--accent); color: #fff; }
+
+    .board {
+      padding: 16px 22px 24px;
+      display: grid;
+      grid-template-columns: repeat(4, minmax(260px, 1fr));
+      gap: 14px;
+      align-items: start;
+    }
+    @media (max-width: 1180px) { .board { grid-template-columns: repeat(2, minmax(260px, 1fr)); } }
+    @media (max-width: 680px) { .board { grid-template-columns: 1fr; } }
+
+    .col {
+      background: rgba(18, 28, 46, 0.72);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 12px;
+      min-height: 420px;
+    }
+    .col.decision { border-color: rgba(245, 158, 11, 0.45); background: rgba(30, 27, 20, 0.55); }
+    .col-head {
+      display: flex; align-items: center; justify-content: space-between;
+      margin-bottom: 12px; padding-bottom: 8px; border-bottom: 1px solid var(--border);
+      font-size: 14px; font-weight: 600;
+    }
+    .badge {
+      background: var(--surface-2); border-radius: 999px; padding: 2px 8px; font-size: 11px; color: var(--muted);
+    }
+    .cards { display: flex; flex-direction: column; gap: 10px; }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      display: flex; flex-direction: column; gap: 7px;
+    }
+    .card.ask { border-color: rgba(245, 158, 11, 0.55); box-shadow: 0 0 0 1px rgba(245, 158, 11, 0.15); }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--muted); }
+    .tag {
+      display: inline-block; padding: 2px 7px; border-radius: 6px; font-size: 11px; font-weight: 600;
+      background: rgba(56, 189, 248, 0.15); color: #7dd3fc;
+    }
+    .tag.ai-oss { background: rgba(129, 140, 248, 0.2); color: #c7d2fe; }
+    .tag.shanghai-jobs { background: rgba(52, 211, 153, 0.18); color: #6ee7b7; }
+    .tag.qlib { background: rgba(245, 158, 11, 0.18); color: #fcd34d; }
+    .tag.brain { background: rgba(244, 114, 182, 0.2); color: #f9a8d4; }
+    .card-title { font-size: 13.5px; font-weight: 600; line-height: 1.4; word-break: break-word; }
+    .card-body { font-size: 12.5px; color: var(--muted); line-height: 1.5; white-space: pre-wrap; word-break: break-word; }
+    .opt-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+    .opt-btn { text-align: left; width: 100%; background: var(--surface-2); }
+    .opt-btn.rec { border-color: var(--accent); background: rgba(56, 189, 248, 0.16); }
+    .text-reply { display: flex; gap: 6px; margin-top: 4px; }
+    .text-reply input {
+      flex: 1; background: #0b1220; border: 1px solid var(--border); color: var(--text);
+      border-radius: 6px; padding: 6px 8px; font-size: 12px;
+    }
+    .empty { color: var(--muted); font-size: 12px; text-align: center; padding: 28px 10px; opacity: 0.75; }
+
+    .bottom-grid {
+      padding: 0 22px 28px;
+      display: grid; grid-template-columns: 1.3fr 1fr; gap: 14px;
+    }
+    @media (max-width: 980px) { .bottom-grid { grid-template-columns: 1fr; } }
+    .panel {
+      background: rgba(18, 28, 46, 0.72); border: 1px solid var(--border);
+      border-radius: var(--radius); padding: 14px;
+    }
+    .panel h2 { margin: 0 0 10px; font-size: 14px; display: flex; align-items: center; justify-content: space-between; }
+    .rule-row {
+      display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px;
+      padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12.5px;
+    }
+    .rule-row:last-child { border-bottom: none; }
+    .digest {
+      font-size: 12.5px; color: var(--muted); line-height: 1.6; max-height: 260px; overflow-y: auto;
+      white-space: pre-wrap; background: #0b1220; border: 1px solid var(--border); border-radius: 8px; padding: 10px;
+    }
+
+    dialog {
+      background: var(--surface); color: var(--text); border: 1px solid var(--border);
+      border-radius: 14px; padding: 18px; width: min(520px, 92vw);
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55);
+    }
+    dialog::backdrop { background: rgba(0, 0, 0, 0.6); backdrop-filter: blur(4px); }
+    .field { display: flex; flex-direction: column; gap: 5px; margin-bottom: 12px; }
+    .field label { font-size: 12px; color: var(--muted); }
+    .field input, .field select, .field textarea {
+      background: #0b1220; border: 1px solid var(--border); color: var(--text);
+      border-radius: 8px; padding: 8px 10px; font-size: 13px; font-family: inherit;
+    }
+    .modal-foot { display: flex; justify-content: flex-end; gap: 8px; margin-top: 10px; }
+    .toast {
+      position: fixed; right: 20px; bottom: 20px; z-index: 50;
+      background: #0f172a; border: 1px solid var(--accent); color: #fff;
+      padding: 10px 14px; border-radius: 10px; font-size: 13px; display: none;
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span id="connDot" class="dot"></span>
+      <h1>🐟 灵魂大肥鱼 × Agent Autoloop 任务看板</h1>
+    </div>
+    <div class="stats" id="stats"></div>
+    <div class="actions">
+      <button onclick="triggerRule('大肥鱼大脑巡检')">🐟 立刻大脑巡检</button>
+      <button onclick="triggerRule('探针-AI开源')">🔭 扫 AI 开源</button>
+      <button class="primary" onclick="document.getElementById('newTaskModal').showModal()">➕ 新建任务卡</button>
+    </div>
+  </header>
+
+  <div class="toolbar">
+    <div class="pills" id="categoryPills"></div>
+    <div style="font-size:12px;color:var(--muted)" id="channelStatus"></div>
+  </div>
+
+  <main class="board">
+    <section class="col">
+      <div class="col-head"><span>📥 排队中</span><span class="badge" id="cnt-queued">0</span></div>
+      <div class="cards" id="col-queued"></div>
+    </section>
+    <section class="col">
+      <div class="col-head"><span>⚡ 并发推进中</span><span class="badge" id="cnt-running">0</span></div>
+      <div class="cards" id="col-running"></div>
+    </section>
+    <section class="col decision">
+      <div class="col-head"><span>⏸ 等你拍板</span><span class="badge" id="cnt-cards">0</span></div>
+      <div class="cards" id="col-cards"></div>
+    </section>
+    <section class="col">
+      <div class="col-head"><span>✅ 最近完成</span><span class="badge" id="cnt-done">0</span></div>
+      <div class="cards" id="col-done"></div>
+    </section>
+  </main>
+
+  <section class="bottom-grid">
+    <div class="panel">
+      <h2><span>⚙️ 规则与并发线</span><span style="font-size:12px;color:var(--muted)" id="agentSummary"></span></h2>
+      <div id="rulesList"></div>
+    </div>
+    <div class="panel">
+      <h2><span>🐟 大肥鱼活大脑巡检摘要</span><button class="sm" onclick="loadDigest()">刷新</button></h2>
+      <div class="digest" id="brainDigest">加载中…</div>
+    </div>
+  </section>
+
+  <dialog id="newTaskModal">
+    <h3 style="margin:0 0 12px">➕ 投递新任务卡到并发队列</h3>
+    <form id="newTaskForm" onsubmit="submitTask(event)">
+      <div class="field">
+        <label>任务分类</label>
+        <select id="taskType">
+          <option value="oss.task">🧪 AI 开源项目（质量 / 自动修复 / TLA+ / 规则化）</option>
+          <option value="job.task">💼 上海高匹配岗位与 JD</option>
+          <option value="qlib.step">📈 Qlib 策略优化实验</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>任务卡对象标识（subject，如 owner/repo 或 公司-岗位 或 exp-001）</label>
+        <input id="taskSubject" required placeholder="例如：tlaplus/tlaplus 或 qlib-baseline-01" />
+      </div>
+      <div class="field">
+        <label>任务摘要</label>
+        <input id="taskSummary" required placeholder="一句话说明要推进什么" />
+      </div>
+      <div class="field">
+        <label>补充上下文 / 要求（可选）</label>
+        <textarea id="taskDetail" rows="4" placeholder="贴入 JD、仓库亮点、或 Qlib 实验假设"></textarea>
+      </div>
+      <div class="field">
+        <label>相关链接（可选）</label>
+        <input id="taskLink" placeholder="https://..." />
+      </div>
+      <div class="modal-foot">
+        <button type="button" onclick="document.getElementById('newTaskModal').close()">取消</button>
+        <button type="submit" class="primary">投递并自动推进</button>
+      </div>
+    </form>
+  </dialog>
+
+  <dialog id="whyModal">
+    <h3 style="margin:0 0 10px" id="whyTitle">轮次轨迹</h3>
+    <pre id="whyBody" class="digest" style="max-height:60vh"></pre>
+    <div class="modal-foot">
+      <button onclick="document.getElementById('whyModal').close()">关闭</button>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const CATEGORIES = [
+      { id: "all", label: "全部" },
+      { id: "brain", label: "🐟 大肥鱼大脑" },
+      { id: "ai-oss", label: "🧪 AI开源" },
+      { id: "shanghai-jobs", label: "💼 上海JD" },
+      { id: "qlib", label: "📈 Qlib策略" },
+      { id: "watcher", label: "🔭 探针" },
+    ];
+    let currentCategory = "all";
+    let state = null;
+    let es = null;
+
+    function toast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(el._t);
+      el._t = setTimeout(() => (el.style.display = "none"), 2800);
+    }
+
+    function esc(s) {
+      return String(s ?? "").replace(/[&<>"']/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+    }
+
+    function fmtTime(iso) {
+      if (!iso) return "";
+      return new Date(iso).toLocaleString("zh-CN", { month: "2-digit", day: "2-digit", hour: "2-digit", minute: "2-digit", hour12: false });
+    }
+
+    function tagOf(tags, rule) {
+      const list = tags || [];
+      if (list.includes("brain")) return { cls: "brain", text: "🐟 大肥鱼大脑" };
+      if (list.includes("ai-oss")) return { cls: "ai-oss", text: "🧪 AI开源" };
+      if (list.includes("shanghai-jobs")) return { cls: "shanghai-jobs", text: "💼 上海JD" };
+      if (list.includes("qlib")) return { cls: "qlib", text: "📈 Qlib策略" };
+      return { cls: "", text: rule || "任务" };
+    }
+
+    function matchCat(tags) {
+      if (currentCategory === "all") return true;
+      return (tags || []).includes(currentCategory);
+    }
+
+    function renderPills() {
+      document.getElementById("categoryPills").innerHTML = CATEGORIES.map(
+        (c) => `<span class="pill ${currentCategory === c.id ? "active" : ""}" onclick="setCat('${c.id}')">${c.label}</span>`
+      ).join("");
+    }
+    window.setCat = (id) => { currentCategory = id; renderPills(); render(); };
+
+    function renderRunCard(run) {
+      const t = tagOf(run.tags, run.rule);
+      const ev = (run.events && run.events[0]) || {};
+      const subject = ev.subject ? ` · ${ev.subject}` : "";
+      const summary = run.summary || ev.summary || run.error || "执行中…";
+      const linkHtml = (run.link || ev.link) ? `<a href="${esc(run.link || ev.link)}" target="_blank" style="color:var(--accent);font-size:12px">打开链接 ↗</a>` : "";
+      const stopBtn = run.state === "running" ? `<button class="sm danger" onclick="cancelRun(${run.id})">停止</button>` : "";
+      return `
+        <div class="card">
+          <div class="card-top">
+            <span class="tag ${t.cls}">${esc(t.text)}</span>
+            <span>#${run.id} · ${fmtTime(run.finishedAt || run.claimedAt || run.createdAt)}</span>
+          </div>
+          <div class="card-title">${esc(run.rule)}${esc(subject)}</div>
+          <div class="card-body">${esc(summary)}</div>
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
+            <span style="font-size:11px;color:var(--muted)">执行器: ${esc(run.agent)}</span>
+            <div style="display:flex;gap:6px;align-items:center">
+              ${linkHtml}
+              <button class="sm" onclick="showWhy(${run.id})">轨迹</button>
+              ${stopBtn}
+            </div>
+          </div>
+        </div>`;
+    }
+
+    function renderDecisionCard(card) {
+      const t = tagOf(card.tags, card.rule);
+      const opts = (card.options || []).map((opt, idx) =>
+        `<button class="opt-btn ${idx === card.recommend ? "rec" : ""}" onclick="answerCard(${card.id}, ${idx})">${idx + 1}. ${esc(opt)}${idx === card.recommend ? "（推荐）" : ""}</button>`
+      ).join("");
+      const actionArea = card.kind === "ask"
+        ? `<div class="opt-list">${opts}</div>
+           <div class="text-reply">
+             <input id="reply-${card.id}" placeholder="或直接输入自定义回复…" />
+             <button class="sm primary" onclick="answerText(${card.id})">发送</button>
+           </div>`
+        : `<div class="text-reply">
+             <input id="resolve-${card.id}" placeholder="处理说明（如：已知晓）" />
+             <button class="sm primary" onclick="resolveCard(${card.id})">结案</button>
+           </div>`;
+      return `
+        <div class="card ask">
+          <div class="card-top">
+            <span class="tag ${t.cls}">${esc(t.text)}</span>
+            <span>卡片 #${card.id} · ${fmtTime(card.createdAt)}</span>
+          </div>
+          <div class="card-title">${esc(card.title)}</div>
+          <div class="card-body">${esc(card.text)}</div>
+          ${actionArea}
+        </div>`;
+    }
+
+    function render() {
+      if (!state) return;
+      const tot = state.totals || {};
+      document.getElementById("stats").innerHTML = `
+        <span class="stat">在跑<strong>${tot.running ?? 0}</strong></span>
+        <span class="stat">排队<strong>${tot.queued ?? 0}</strong></span>
+        <span class="stat warn">等你拍板<strong>${(state.cards || []).length}</strong></span>
+        <span class="stat ok">今日完成<strong>${tot.doneToday ?? 0}</strong></span>`;
+
+      const chHtml = (state.channels || []).map((c) => {
+        const err = c.lastFailure ? `（待修复凭据）` : "";
+        return `${c.online ? "🟢" : "🔴"} ${esc(c.name)}${err}`;
+      }).join(" · ");
+      document.getElementById("channelStatus").textContent = chHtml;
+
+      const runs = (state.runs || []).filter((r) => matchCat(r.tags));
+      const queued = runs.filter((r) => r.state === "queued" || r.state === "retrying");
+      const running = runs.filter((r) => r.state === "running");
+      const done = runs.filter((r) => r.state === "done" || r.state === "failed" || r.state === "nothing").slice(0, 20);
+      const cards = (state.cards || []).filter((c) => matchCat(c.tags));
+
+      document.getElementById("cnt-queued").textContent = queued.length;
+      document.getElementById("cnt-running").textContent = running.length;
+      document.getElementById("cnt-cards").textContent = cards.length;
+      document.getElementById("cnt-done").textContent = done.length;
+
+      document.getElementById("col-queued").innerHTML = queued.length ? queued.map(renderRunCard).join("") : `<div class="empty">当前无排队任务</div>`;
+      document.getElementById("col-running").innerHTML = running.length ? running.map(renderRunCard).join("") : `<div class="empty">当前空闲，等待探针或大脑派卡</div>`;
+      document.getElementById("col-cards").innerHTML = cards.length ? cards.map(renderDecisionCard).join("") : `<div class="empty">没有需要你拍板的事项 🎉</div>`;
+      document.getElementById("col-done").innerHTML = done.length ? done.map(renderRunCard).join("") : `<div class="empty">暂无已完成轮次</div>`;
+
+      const onlineAgents = (state.agents || []).filter((a) => a.online).length;
+      document.getElementById("agentSummary").textContent = `在线执行器 ${onlineAgents}/${(state.agents || []).length}`;
+      document.getElementById("rulesList").innerHTML = (state.lines || []).map((l) => {
+        const nextStr = l.next ? `下次 ${fmtTime(l.next)}` : `事件 ${(l.types || []).join(", ")}`;
+        const paused = !!l.paused;
+        return `
+          <div class="rule-row">
+            <div>
+              <strong>${esc(l.name)}</strong>
+              <span style="color:var(--muted);margin-left:6px">${esc(nextStr)} · → ${esc(l.agent)}</span>
+              ${paused ? `<span class="tag" style="background:rgba(248,113,113,.2);color:#fca5a5;margin-left:6px">已暂停</span>` : ""}
+            </div>
+            <div style="display:flex;gap:6px">
+              <button class="sm" onclick="triggerRule('${esc(l.name)}')">立即跑</button>
+              <button class="sm" onclick="toggleRule('${esc(l.name)}', ${paused})">${paused ? "恢复" : "暂停"}</button>
+            </div>
+          </div>`;
+      }).join("");
+    }
+
+    async function loadState() {
+      const r = await fetch("/api/state");
+      state = await r.json();
+      render();
+      connectStream(state.seq || 0);
+    }
+
+    function connectStream(after) {
+      if (es) return;
+      es = new EventSource(`/api/stream?after=${after}`);
+      es.onopen = () => document.getElementById("connDot").classList.remove("off");
+      es.onmessage = () => {
+        fetch("/api/state").then((r) => r.json()).then((s) => { state = s; render(); });
+      };
+      es.onerror = () => {
+        document.getElementById("connDot").classList.add("off");
+        es.close(); es = null;
+        setTimeout(() => loadState(), 4000);
+      };
+    }
+
+    async function loadDigest() {
+      const r = await fetch("/api/brain-digest");
+      const d = await r.json();
+      document.getElementById("brainDigest").textContent = d.content || "暂无大脑巡检记录，点右上角「🐟 立刻大脑巡检」即可生成。";
+    }
+
+    window.triggerRule = async (name) => {
+      const r = await fetch(`/api/rules/${encodeURIComponent(name)}/run`, { method: "POST", body: "{}" });
+      const d = await r.json();
+      toast(r.ok ? `已触发「${name}」` : `触发失败：${d.error || r.status}`);
+      loadState();
+    };
+
+    window.toggleRule = async (name, paused) => {
+      const action = paused ? "resume" : "pause";
+      const r = await fetch(`/api/rules/${encodeURIComponent(name)}/${action}`, { method: "POST", body: "{}" });
+      toast(r.ok ? `已${paused ? "恢复" : "暂停"}「${name}」` : "操作失败");
+      loadState();
+    };
+
+    window.answerCard = async (id, choice) => {
+      const r = await fetch(`/api/cards/${id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ choice }) });
+      toast(r.ok ? `已拍板卡片 #${id}，Agent 正在续跑` : "拍板失败");
+      loadState();
+    };
+
+    window.answerText = async (id) => {
+      const text = document.getElementById(`reply-${id}`).value.trim();
+      if (!text) return;
+      const r = await fetch(`/api/cards/${id}/answer`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ text }) });
+      toast(r.ok ? `已回复卡片 #${id}，Agent 正在续跑` : "回复失败");
+      loadState();
+    };
+
+    window.resolveCard = async (id) => {
+      const reason = document.getElementById(`resolve-${id}`).value.trim() || "已知晓";
+      const r = await fetch(`/api/cards/${id}/resolve`, { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify({ reason }) });
+      toast(r.ok ? `已结案卡片 #${id}` : "结案失败");
+      loadState();
+    };
+
+    window.cancelRun = async (id) => {
+      const r = await fetch(`/api/runs/${id}/cancel`, { method: "POST" });
+      toast(r.ok ? `已发送停止信号给 #${id}` : "停止失败");
+      loadState();
+    };
+
+    window.showWhy = async (id) => {
+      const r = await fetch(`/api/runs/${id}/why`);
+      const d = await r.json();
+      document.getElementById("whyTitle").textContent = `轮次 #${id} 完整轨迹`;
+      document.getElementById("whyBody").textContent = JSON.stringify(d, null, 2);
+      document.getElementById("whyModal").showModal();
+    };
+
+    window.submitTask = async (e) => {
+      e.preventDefault();
+      const payload = {
+        type: document.getElementById("taskType").value,
+        subject: document.getElementById("taskSubject").value,
+        summary: document.getElementById("taskSummary").value,
+        detail: document.getElementById("taskDetail").value,
+        link: document.getElementById("taskLink").value,
+      };
+      const r = await fetch("/api/tasks", { method: "POST", headers: { "content-type": "application/json" }, body: JSON.stringify(payload) });
+      const d = await r.json();
+      if (r.ok) {
+        document.getElementById("newTaskForm").reset();
+        document.getElementById("newTaskModal").close();
+        toast("任务卡已投递，正在并发队列中推进！");
+        loadState();
+      } else {
+        toast(`投递失败：${d.error || r.status}`);
+      }
+    };
+
+    renderPills();
+    loadState();
+    loadDigest();
+  </script>
+</body>
+</html>

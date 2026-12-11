@@ -1,0 +1,25 @@
+node_modules/
+.DS_Store
+*.log
+.tmp-test*/
+
+# 严禁任何用户私有画像、总结报告、本地数据库与凭据入库
+user-data/
+local-data/
+private/
+data/
+.soul-fish/
+.agent-autoloop/
+.env
+.env.*
+*.key
+*.pem
+*.secret*
+secrets.json
+bridge.json
+*.sqlite
+*.sqlite-*
+*.db
+*.local.*
+profile.md
+decisions.md

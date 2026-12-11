@@ -1,0 +1,76 @@
+{
+  "name": "dsh-soul-fish",
+  "version": "1.4.0",
+  "description": "养一条吃透你全网收藏夹的灵魂大肥鱼：跨平台收藏本地画像、千人千鱼基因进化桌宠、Personal MCP 第二大脑与 Agent Autoloop 活大脑并发任务看板。",
+  "type": "module",
+  "main": "lib/index.js",
+  "bin": {
+    "soulfish-mcp": "./bin/soulfish-mcp.js",
+    "soulfish-board": "./bin/soulfish-board.js"
+  },
+  "exports": {
+    ".": "./lib/index.js",
+    "./client": "./lib/client.js",
+    "./mcp": "./lib/mcp.js",
+    "./autoloop": "./lib/autoloop.js",
+    "./package.json": "./package.json"
+  },
+  "files": [
+    "bin",
+    "lib",
+    "bridge",
+    "autoloop",
+    "cordis.patch.yml",
+    "README.md",
+    "LICENSE"
+  ],
+  "scripts": {
+    "test": "node --test",
+    "mcp": "node ./bin/soulfish-mcp.js",
+    "board": "node ./bin/soulfish-board.js"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/anfreshman/dsh-soul-fish.git"
+  },
+  "homepage": "https://github.com/anfreshman/dsh-soul-fish#readme",
+  "bugs": {
+    "url": "https://github.com/anfreshman/dsh-soul-fish/issues"
+  },
+  "dsh": {
+    "bundle": {
+      "patch": "./cordis.patch.yml"
+    },
+    "client": {
+      "platform": "web",
+      "inject": []
+    },
+    "compatibility": {
+      "dsh": ">=0.2.0-rc.1 <0.3.0-0",
+      "profiles": [
+        "desktop",
+        "web",
+        "headless"
+      ]
+    }
+  },
+  "keywords": [
+    "dsh",
+    "dsh-plugin",
+    "deepseek-harness",
+    "pet",
+    "dafeiyu",
+    "bookmarks",
+    "persona",
+    "mcp",
+    "agent-autoloop",
+    "kanban"
+  ],
+  "engines": {
+    "node": ">=22"
+  },
+  "license": "MIT",
+  "dependencies": {},
+  "peerDependencies": {},
+  "devDependencies": {}
+}
